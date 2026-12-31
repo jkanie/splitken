@@ -26,8 +26,17 @@ class Member {
 
   Map<String, Object?> toJson() => {'id': id, 'name': name};
 
-  factory Member.fromJson(Map<String, Object?> json) =>
-      Member(json['id']! as String, json['name']! as String);
+  factory Member.fromJson(Map<String, Object?> json) {
+    final id = json['id'];
+    final name = json['name'];
+    if (id is! String || name is! String) {
+      throw SplitError(
+        'bad_member',
+        'A member has an id and a name, both strings.',
+      );
+    }
+    return Member(id, name);
+  }
 
   @override
   bool operator ==(Object other) =>
@@ -91,6 +100,14 @@ class Expense {
       return value;
     }
 
+    final weights = json['weights'] ?? const <Object?>[];
+    final isTransfer = json['isTransfer'] ?? false;
+    if (weights is! List<Object?> || isTransfer is! bool) {
+      throw SplitError(
+        'bad_expense',
+        'weights is a list and isTransfer is true or false, when given.',
+      );
+    }
     final methodName = json['method'] ?? 'equal';
     final method = SplitMethod.values.where((m) => m.name == methodName);
     if (method.isEmpty) {
@@ -108,13 +125,13 @@ class Expense {
         return p;
       }).toList(),
       method: method.single,
-      weights: (json['weights'] as List<Object?>? ?? const []).map((w) {
+      weights: weights.map((w) {
         if (w is! int) {
           throw SplitError('bad_expense', 'A weight must be a whole number.');
         }
         return w;
       }).toList(),
-      isTransfer: json['isTransfer'] as bool? ?? false,
+      isTransfer: isTransfer,
     );
   }
 

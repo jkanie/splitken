@@ -288,7 +288,13 @@ Future<Map<String, Object?>> _body(Request request) async {
       'A request body is at most $maxBodyBytes bytes.',
     );
   }
-  final text = await request.readAsString();
+  final String text;
+  try {
+    text = await request.readAsString();
+  } on FormatException {
+    // A body that is not UTF-8 cannot be JSON.
+    throw _ApiError(400, 'bad_json', 'The body is a JSON object.');
+  }
   if (text.length > maxBodyBytes) {
     throw _ApiError(
       413,

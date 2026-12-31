@@ -110,6 +110,9 @@ class Op {
     final expense = json['expense'];
     final expenseId = json['expenseId'];
     final seq = json['seq'];
+    if (seq != null && seq is! int) {
+      throw SplitError('bad_op', 'seq is a whole number, when given.');
+    }
     switch (kind.single) {
       case OpKind.member:
         if (member is! Map<String, Object?>) {

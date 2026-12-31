@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:shelf/shelf.dart';
 import 'package:splitken_server/splitken_server.dart';
 import 'package:test/test.dart';
@@ -434,6 +436,59 @@ void main() {
         })).$2['error'],
         'bad_op',
       );
+    },
+  );
+
+  test('a body that is not UTF-8 gets 400, not a server error', () async {
+    final handler = buildApi(MemoryStore());
+    final response = await handler(
+      Request(
+        'POST',
+        Uri.parse('http://localhost/v1/groups'),
+        body: <int>[0x7b, 0xff, 0xfe, 0x7d],
+      ),
+    );
+    expect(response.statusCode, 400);
+    final json = jsonDecode(await response.readAsString()) as Map;
+    expect(json['error'], 'bad_json');
+  });
+
+  test(
+    'an operation field of the wrong type gets 422, not a server error',
+    () async {
+      final id = await trip();
+      final expense = expenseOp('o3', 'phone', 1, 'x1', 100, 'm1', ['m1']);
+      Map<String, Object?> withExpense(String key, Object? value) => {
+        ...expense,
+        'expense': {
+          ...(expense['expense']! as Map<String, Object?>),
+          key: value,
+        },
+      };
+      for (final (op, code) in [
+        (
+          {
+            ...memberOp('o1', 'phone', 1, 'm9', 'Dee'),
+            'seq': <String, Object?>{},
+          },
+          'bad_op',
+        ),
+        (
+          {
+            ...memberOp('o2', 'phone', 1, 'm9', 'Dee'),
+            'member': {'id': 'm9', 'name': 5},
+          },
+          'bad_member',
+        ),
+        (withExpense('weights', 'x'), 'bad_expense'),
+        (withExpense('isTransfer', 'yes'), 'bad_expense'),
+      ]) {
+        final (status, json) = await api('POST', '/v1/groups/$id/sync', {
+          'ops': [op],
+        });
+        expect((status, json['error']), (422, code), reason: '$op');
+      }
+      expect(await store.opsSince(id, 0), isEmpty);
     },
   );
 
