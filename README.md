@@ -1,5 +1,7 @@
 # splitken
 
+[![CI](https://github.com/jkanie/splitken/actions/workflows/ci.yml/badge.svg)](https://github.com/jkanie/splitken/actions/workflows/ci.yml)
+
 Shared expenses for a group (a trip, a flat, a club) that keep working with
 no network. The same app is built twice, in Flutter and in React Native
 (Expo), on 1 shared server and 1 shared set of rules, so the 2 stacks can be
@@ -171,6 +173,10 @@ HTTPS for anything else.
 ```
 
 CI runs all 4 on every push, with a PostgreSQL 16 service for the server.
+
+Besides pushes and pull requests, GitHub Actions runs the CI work-flow every
+Monday at 10:07 UTC. A break that comes from a new release of a tool, a
+package, the runner image then shows within a week, with no push needed.
 
 ## Limits
 
