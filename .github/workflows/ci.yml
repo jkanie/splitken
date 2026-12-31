@@ -12,7 +12,7 @@ permissions:
 
 env:
   FLUTTER_VERSION: '3.50.0'
-  NODE_VERSION: '26.13.0'
+  NODE_VERSION: '26.15.1'
 
 jobs:
   core-server:
