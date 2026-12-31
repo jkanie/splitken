@@ -1,5 +1,6 @@
 import 'errors.dart';
 import 'model.dart';
+import 'money.dart';
 
 /// What 1 operation does.
 enum OpKind {
@@ -87,11 +88,11 @@ class Op {
     final kind = OpKind.values.where((k) => k.name == kindName);
     final opId = json['opId'];
     final clientId = json['clientId'];
-    final lamport = json['lamport'];
+    final rawLamport = json['lamport'];
     if (kind.isEmpty ||
         opId is! String ||
         clientId is! String ||
-        lamport is! int) {
+        !isSafeInt(rawLamport)) {
       throw SplitError(
         'bad_op',
         'An operation needs opId, clientId, lamport and a known kind.',
@@ -103,6 +104,7 @@ class Op {
         clientId.length > 64) {
       throw SplitError('bad_op', 'opId and clientId are 1 to 64 characters.');
     }
+    final lamport = rawLamport! as int;
     if (lamport < 1 || lamport > maxLamport) {
       throw SplitError('bad_op', 'lamport is from 1 to $maxLamport.');
     }
@@ -110,7 +112,7 @@ class Op {
     final expense = json['expense'];
     final expenseId = json['expenseId'];
     final seq = json['seq'];
-    if (seq != null && seq is! int) {
+    if (seq != null && !isSafeInt(seq)) {
       throw SplitError('bad_op', 'seq is a whole number, when given.');
     }
     switch (kind.single) {

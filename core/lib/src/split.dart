@@ -19,6 +19,9 @@ List<int> splitExpense(Expense expense) {
   if (n == 0) {
     throw SplitError('bad_expense', 'An expense needs at least 1 participant.');
   }
+  // Without this, -5 among 3 gave [0, 0, 0] here and [-1, -2, -2] in the
+  // TypeScript core.
+  checkAmount(amount);
   switch (expense.method) {
     case SplitMethod.equal:
       if (expense.weights.isNotEmpty) {

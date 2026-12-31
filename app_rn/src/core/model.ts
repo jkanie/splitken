@@ -1,5 +1,5 @@
 import { SplitError } from './errors';
-import { checkAmount } from './money';
+import { checkAmount, trimSpace } from './money';
 
 export type SplitMethod = 'equal' | 'exact' | 'shares' | 'percent';
 
@@ -60,14 +60,19 @@ export function expenseFromJson(json: unknown): Expense {
   const isInt = (v: unknown): v is number => Number.isSafeInteger(v);
   const isList = (v: unknown): v is unknown[] => Array.isArray(v);
 
+  // The same checks in the same order as the Dart core, such that both name the same problem 1st.
+  const weights = json.weights ?? [];
+  const isTransfer = json.isTransfer ?? false;
+  if (!isList(weights) || typeof isTransfer !== 'boolean') {
+    throw new SplitError(
+      'bad_expense',
+      'weights is a list and isTransfer is true or false, when given.',
+    );
+  }
   const methodName = json.method ?? 'equal';
   const method = splitMethods.find((m) => m === methodName);
   if (method === undefined) {
     throw new SplitError('bad_expense', `Unknown split method "${String(methodName)}".`);
-  }
-  const weights = json.weights ?? [];
-  if (!isList(weights)) {
-    throw new SplitError('bad_expense', 'weights is a list.');
   }
   return {
     id: field('id', isString),
@@ -87,7 +92,7 @@ export function expenseFromJson(json: unknown): Expense {
       }
       return w;
     }),
-    isTransfer: json.isTransfer === true,
+    isTransfer,
   };
 }
 
@@ -96,7 +101,7 @@ export function validateExpense(e: Expense, memberIds: ReadonlySet<string>): voi
   if (e.id.length === 0 || e.id.length > 64) {
     throw new SplitError('bad_expense', 'An expense id is 1 to 64 characters.');
   }
-  if (e.description.trim().length === 0 || e.description.length > 200) {
+  if (trimSpace(e.description).length === 0 || e.description.length > 200) {
     throw new SplitError('bad_expense', 'A description is 1 to 200 characters.');
   }
   checkAmount(e.amountCents);

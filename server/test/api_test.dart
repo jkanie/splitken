@@ -393,6 +393,36 @@ void main() {
     expect(await store.opsSince(id, 0), isEmpty);
   });
 
+  test('exact parts that wrap around 64 bits are refused', () async {
+    // 2 * (2^63 - 1) + 102 wraps to 100. The server stored this expense,
+    // and the balances read -9223372036854775707, -9223372036854775807, -102.
+    final id = await trip();
+    const big = 9223372036854775807;
+    final (status, json) = await api('POST', '/v1/groups/$id/sync', {
+      'ops': [
+        {
+          'opId': 'o1',
+          'clientId': 'phone',
+          'lamport': 1,
+          'kind': 'expense',
+          'expense': {
+            'id': 'x1',
+            'description': 'Dinner',
+            'amountCents': 100,
+            'paidBy': 'm1',
+            'participants': ['m1', 'm2', 'm3'],
+            'method': 'exact',
+            'weights': [big, big, 102],
+          },
+        },
+      ],
+    });
+    expect((status, json['error']), (422, 'bad_expense'));
+    expect(await store.opsSince(id, 0), isEmpty);
+    final (_, balances) = await api('GET', '/v1/groups/$id/balances');
+    expect(balances['net'], {'m1': 0, 'm2': 0, 'm3': 0});
+  });
+
   test(
     'founder ids are reserved, and a group holds at most 50 members',
     () async {

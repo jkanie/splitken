@@ -531,6 +531,101 @@
         "isTransfer": false
       },
       "error": "bad_split"
+    },
+    {
+      "name": "an amount of 0 or less cannot be split",
+      "expense": {
+        "id": "e1",
+        "description": "Tickets",
+        "amountCents": -5,
+        "paidBy": "a",
+        "participants": [
+          "a",
+          "b",
+          "c"
+        ],
+        "method": "equal",
+        "weights": [],
+        "isTransfer": false
+      },
+      "error": "bad_amount"
+    },
+    {
+      "name": "an amount past 2^53 - 1 is refused as JSON, as JavaScript cannot hold it",
+      "expense": {
+        "id": "e1",
+        "description": "Tickets",
+        "amountCents": 9007199254740992,
+        "paidBy": "a",
+        "participants": [
+          "a",
+          "b"
+        ],
+        "method": "equal",
+        "weights": [],
+        "isTransfer": false
+      },
+      "error": "bad_expense",
+      "message": "The expense field \"amountCents\" is missing or of the wrong type."
+    },
+    {
+      "name": "exact parts past 2^53 - 1 are refused, so their sum cannot wrap around to the amount",
+      "expense": {
+        "id": "e1",
+        "description": "Tickets",
+        "amountCents": 100,
+        "paidBy": "a",
+        "participants": [
+          "a",
+          "b",
+          "c"
+        ],
+        "method": "exact",
+        "weights": [
+          9223372036854775807,
+          9223372036854775807,
+          102
+        ],
+        "isTransfer": false
+      },
+      "error": "bad_expense",
+      "message": "A weight must be a whole number."
+    },
+    {
+      "name": "isTransfer is true or false",
+      "expense": {
+        "id": "e1",
+        "description": "Tickets",
+        "amountCents": 1500,
+        "paidBy": "a",
+        "participants": [
+          "a",
+          "b"
+        ],
+        "method": "equal",
+        "weights": [],
+        "isTransfer": "yes"
+      },
+      "error": "bad_expense",
+      "message": "weights is a list and isTransfer is true or false, when given."
+    },
+    {
+      "name": "weights and isTransfer are read before the method",
+      "expense": {
+        "id": "e1",
+        "description": "Tickets",
+        "amountCents": 1500,
+        "paidBy": "a",
+        "participants": [
+          "a",
+          "b"
+        ],
+        "method": "nope",
+        "weights": "x",
+        "isTransfer": false
+      },
+      "error": "bad_expense",
+      "message": "weights is a list and isTransfer is true or false, when given."
     }
   ],
   "balances": [
@@ -878,6 +973,35 @@
         }
       ],
       "error": "unknown_member"
+    },
+    {
+      "name": "a description of only U+0085 (next line) is blank",
+      "members": [
+        {
+          "id": "a",
+          "name": "Ana"
+        },
+        {
+          "id": "b",
+          "name": "Ben"
+        }
+      ],
+      "expenses": [
+        {
+          "id": "e1",
+          "description": "\u0085",
+          "amountCents": 1500,
+          "paidBy": "a",
+          "participants": [
+            "a",
+            "b"
+          ],
+          "method": "equal",
+          "weights": [],
+          "isTransfer": false
+        }
+      ],
+      "error": "bad_expense"
     }
   ],
   "fold": [
@@ -1389,6 +1513,14 @@
     {
       "text": "1e3",
       "error": "bad_amount"
+    },
+    {
+      "text": "12\u0085",
+      "cents": 1200
+    },
+    {
+      "text": "\u008512.50",
+      "cents": 1250
     }
   ],
   "format": [
@@ -1415,6 +1547,73 @@
     {
       "cents": 1000000000,
       "text": "10000000.00"
+    }
+  ],
+  "ops": [
+    {
+      "name": "a member op with a name of only U+0085 (next line) is refused",
+      "op": {
+        "opId": "o1",
+        "clientId": "c",
+        "lamport": 1,
+        "kind": "member",
+        "member": {
+          "id": "m",
+          "name": "\u0085"
+        }
+      },
+      "error": "bad_member"
+    },
+    {
+      "name": "a seq that is not a whole number is refused",
+      "op": {
+        "opId": "o1",
+        "clientId": "c",
+        "lamport": 1,
+        "kind": "delete",
+        "expenseId": "x",
+        "seq": "x"
+      },
+      "error": "bad_op",
+      "message": "seq is a whole number, when given."
+    },
+    {
+      "name": "the seq is read before the expense",
+      "op": {
+        "opId": "o1",
+        "clientId": "c",
+        "lamport": 1,
+        "kind": "expense",
+        "seq": 1.5,
+        "expense": {}
+      },
+      "error": "bad_op",
+      "message": "seq is a whole number, when given."
+    },
+    {
+      "name": "a lamport past 2^53 - 1 is refused as JSON, as JavaScript cannot hold it",
+      "op": {
+        "opId": "o1",
+        "clientId": "c",
+        "lamport": 9007199254740992,
+        "kind": "delete",
+        "expenseId": "x"
+      },
+      "error": "bad_op",
+      "message": "An operation needs opId, clientId, lamport and a known kind."
+    },
+    {
+      "name": "a delete op with a seq",
+      "op": {
+        "opId": "o1",
+        "clientId": "c",
+        "lamport": 1,
+        "kind": "delete",
+        "expenseId": "x",
+        "seq": 7
+      },
+      "kind": "delete",
+      "seq": 7
     }
   ]
 }

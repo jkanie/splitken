@@ -1,6 +1,6 @@
 import { SplitError } from './errors';
 import type { Expense } from './model';
-import { formatCents } from './money';
+import { checkAmount, formatCents } from './money';
 
 /** The most shares 1 expense may hand out in total. */
 export const maxTotalShares = 1_000_000;
@@ -18,6 +18,8 @@ export function splitExpense(expense: Expense): number[] {
   if (n === 0) {
     throw new SplitError('bad_expense', 'An expense needs at least 1 participant.');
   }
+  // As in the Dart core. Without it, -5 among 3 gave [-1, -2, -2] here and [0, 0, 0] there.
+  checkAmount(amount);
   const w = expense.weights;
   switch (expense.method) {
     case 'equal':

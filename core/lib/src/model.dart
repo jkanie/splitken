@@ -100,6 +100,20 @@ class Expense {
       return value;
     }
 
+    // An int as the TypeScript core reads it. With larger ints, the exact
+    // parts [2^63 - 1, 2^63 - 1, 102] of 100 cents passed: their sum wraps
+    // around 64 bits to 100.
+    int safeInt(String name) {
+      final value = json[name];
+      if (!isSafeInt(value)) {
+        throw SplitError(
+          'bad_expense',
+          'The expense field "$name" is missing or of the wrong type.',
+        );
+      }
+      return value! as int;
+    }
+
     final weights = json['weights'] ?? const <Object?>[];
     final isTransfer = json['isTransfer'] ?? false;
     if (weights is! List<Object?> || isTransfer is! bool) {
@@ -116,7 +130,7 @@ class Expense {
     return Expense(
       id: field<String>('id'),
       description: field<String>('description'),
-      amountCents: field<int>('amountCents'),
+      amountCents: safeInt('amountCents'),
       paidBy: field<String>('paidBy'),
       participants: field<List<Object?>>('participants').map((p) {
         if (p is! String) {
@@ -126,10 +140,10 @@ class Expense {
       }).toList(),
       method: method.single,
       weights: weights.map((w) {
-        if (w is! int) {
+        if (!isSafeInt(w)) {
           throw SplitError('bad_expense', 'A weight must be a whole number.');
         }
-        return w;
+        return w! as int;
       }).toList(),
       isTransfer: isTransfer,
     );

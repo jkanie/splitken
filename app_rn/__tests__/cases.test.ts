@@ -33,13 +33,14 @@ const asObject = (net: Map<string, number>) => Object.fromEntries(net);
 
 describe('split', () => {
   test.each((cases.split as Case[]).map((c) => [c.name, c]))('%s', (_, c) => {
-    const expense = expenseFromJson(c.expense);
     if ('error' in c) {
-      const error = caught(() => splitExpense(expense));
+      // Reading the expense is part of the case: some cases are refused there, before the split.
+      const error = caught(() => splitExpense(expenseFromJson(c.expense)));
       expect(error.code).toBe(c.error);
       // Where the case names the message, both cores must word it the same way.
       if ('message' in c) expect(error.message).toBe(c.message);
     } else {
+      const expense = expenseFromJson(c.expense);
       const owed = splitExpense(expense);
       expect(owed).toEqual(c.owed);
       expect(owed.reduce((a, b) => a + b, 0)).toBe(expense.amountCents);
@@ -93,6 +94,20 @@ describe('fold', () => {
         expect(state.expenses.map((e) => e.amountCents)).toEqual(c.amounts);
         expect(asObject(balances(state.members, state.expenses))).toEqual(c.net);
       }
+    }
+  });
+});
+
+describe('ops', () => {
+  test.each((cases.ops as Case[]).map((c) => [c.name, c]))('%s', (_, c) => {
+    if ('error' in c) {
+      const error = caught(() => opFromJson(c.op));
+      expect(error.code).toBe(c.error);
+      if ('message' in c) expect(error.message).toBe(c.message);
+    } else {
+      const op = opFromJson(c.op);
+      expect(op.kind).toBe(c.kind);
+      expect(op.seq).toBe(c.seq);
     }
   });
 });

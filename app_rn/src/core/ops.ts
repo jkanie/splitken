@@ -1,5 +1,6 @@
 import { SplitError } from './errors';
 import { type Expense, type Member, expenseFromJson, isJsonObject, memberFromJson } from './model';
+import { trimSpace } from './money';
 
 export type OpKind = 'member' | 'expense' | 'delete';
 
@@ -52,6 +53,10 @@ export function opFromJson(json: unknown): Op {
   if (stamp < 1 || stamp > maxLamport) {
     throw new SplitError('bad_op', `lamport is from 1 to ${maxLamport}.`);
   }
+  // As in the Dart core: a seq that is given must be a whole number.
+  if (seq !== undefined && seq !== null && !Number.isSafeInteger(seq)) {
+    throw new SplitError('bad_op', 'seq is a whole number, when given.');
+  }
   const base: Op = { opId, clientId, lamport: stamp, kind };
   if (Number.isSafeInteger(seq)) base.seq = seq as number;
   switch (kind) {
@@ -63,7 +68,7 @@ export function opFromJson(json: unknown): Op {
       if (
         m.id.length === 0 ||
         m.id.length > 64 ||
-        m.name.trim().length === 0 ||
+        trimSpace(m.name).length === 0 ||
         m.name.length > 60
       ) {
         throw new SplitError('bad_member', 'A member id is 1 to 64 characters and a name 1 to 60.');

@@ -5,6 +5,15 @@ import 'errors.dart';
 /// JavaScript number holds exactly, which the React Native app relies on.
 const int maxAmountCents = 1000000000;
 
+/// The largest integer a JavaScript number holds exactly: 2^53 - 1.
+const int maxSafeInteger = 9007199254740991;
+
+/// Whether [value] is an int that the TypeScript core reads the same way,
+/// as `Number.isSafeInteger` does. A larger int would pass here but not
+/// there, and sums of such ints can wrap around 64 bits.
+bool isSafeInt(Object? value) =>
+    value is int && value >= -maxSafeInteger && value <= maxSafeInteger;
+
 /// Reads a typed amount such as `12`, `12.5` or `12.50` into cents.
 ///
 /// A comma or a sign, more than 2 decimals, an empty text, 0 and amounts

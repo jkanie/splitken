@@ -6,9 +6,18 @@ import { SplitError } from './errors';
  */
 export const maxAmountCents = 1_000_000_000;
 
+/**
+ * String.prototype.trim, plus U+0085 (next line), which Dart's String.trim
+ * also drops. Without it, "12" followed by U+0085 was 12.00 in the Dart core
+ * and refused here, and a name of only U+0085 was blank there but not here.
+ */
+export function trimSpace(text: string): string {
+  return text.replace(/^[\s\u0085]+|[\s\u0085]+$/g, '');
+}
+
 /** Reads a typed amount such as `12`, `12.5` or `12.50` into cents. */
 export function parseCents(text: string): number {
-  const match = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(text.trim());
+  const match = /^(\d{1,8})(?:\.(\d{1,2}))?$/.exec(trimSpace(text));
   if (match == null) {
     throw new SplitError('bad_amount', 'Type an amount such as 12 or 12.50.');
   }

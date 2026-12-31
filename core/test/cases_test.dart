@@ -30,13 +30,16 @@ void main() {
   group('split', () {
     for (final c in _list(all, 'split')) {
       test(c['name'], () {
-        final expense = Expense.fromJson(c['expense']! as Map<String, Object?>);
+        final json = c['expense']! as Map<String, Object?>;
         if (c.containsKey('error')) {
+          // Reading the expense is part of the case: some cases are refused
+          // there, before the split.
           expect(
-            () => splitExpense(expense),
+            () => splitExpense(Expense.fromJson(json)),
             _splitError(c['error']! as String, c['message'] as String?),
           );
         } else {
+          final expense = Expense.fromJson(json);
           final owed = splitExpense(expense);
           expect(owed, c['owed']);
           expect(owed.fold<int>(0, (a, b) => a + b), expense.amountCents);
@@ -105,6 +108,24 @@ void main() {
             );
             expect(balances(state.members, state.expenses), c['net']);
           }
+        }
+      });
+    }
+  });
+
+  group('ops', () {
+    for (final c in _list(all, 'ops')) {
+      test(c['name'], () {
+        final json = c['op']! as Map<String, Object?>;
+        if (c.containsKey('error')) {
+          expect(
+            () => Op.fromJson(json),
+            _splitError(c['error']! as String, c['message'] as String?),
+          );
+        } else {
+          final op = Op.fromJson(json);
+          expect(op.kind.name, c['kind']);
+          expect(op.seq, c['seq']);
         }
       });
     }
