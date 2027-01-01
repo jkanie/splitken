@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:shelf/shelf.dart';
 import 'package:shelf_router/shelf_router.dart';
@@ -288,19 +289,30 @@ Future<Map<String, Object?>> _body(Request request) async {
       'A request body is at most $maxBodyBytes bytes.',
     );
   }
-  final String text;
-  try {
-    text = await request.readAsString();
-  } on FormatException {
-    // A body that is not UTF-8 cannot be JSON.
-    throw _ApiError(400, 'bad_json', 'The body is a JSON object.');
+  // A body sent in chunks has no length up front. Count its bytes while
+  // reading, and keep none past the limit, rather than hold all of it.
+  // Up to 8 times the limit, the rest is read and dropped, such that the
+  // client still gets the 413 answer. Past that, reading stops.
+  final bytes = BytesBuilder(copy: false);
+  var total = 0;
+  await for (final chunk in request.read()) {
+    total += chunk.length;
+    if (total > 8 * maxBodyBytes) break;
+    if (total <= maxBodyBytes) bytes.add(chunk);
   }
-  if (text.length > maxBodyBytes) {
+  if (total > maxBodyBytes) {
     throw _ApiError(
       413,
       'too_large',
       'A request body is at most $maxBodyBytes bytes.',
     );
+  }
+  final String text;
+  try {
+    text = (request.encoding ?? utf8).decode(bytes.takeBytes());
+  } on FormatException {
+    // A body that is not UTF-8 cannot be JSON.
+    throw _ApiError(400, 'bad_json', 'The body is a JSON object.');
   }
   try {
     final json = jsonDecode(text);

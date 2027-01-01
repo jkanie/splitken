@@ -522,6 +522,45 @@ void main() {
     },
   );
 
+  test(
+    'a body in chunks with no length gets 413 once it passes the limit',
+    () async {
+      // 1 KB chunks for up to 100 times the limit. The handler drops what
+      // passes the limit and stops reading at 8 times it.
+      var sent = 0;
+      Stream<List<int>> chunks() async* {
+        yield utf8.encode('{"x":"');
+        while (sent < 100 * maxBodyBytes) {
+          sent += 1024;
+          yield List<int>.filled(1024, 0x61);
+        }
+      }
+
+      final response = await buildApi(MemoryStore())(
+        Request(
+          'POST',
+          Uri.parse('http://localhost/v1/groups'),
+          body: chunks(),
+        ),
+      );
+      expect(response.statusCode, 413);
+      expect(sent, lessThanOrEqualTo(8 * maxBodyBytes + 2048));
+    },
+  );
+
+  test('the limit counts bytes, not characters', () async {
+    // 400,000 characters of 3 bytes each: 1,200,000 bytes of UTF-8.
+    final text = jsonEncode({'name': '\u20AC' * 400000});
+    final response = await buildApi(MemoryStore())(
+      Request(
+        'POST',
+        Uri.parse('http://localhost/v1/groups'),
+        body: Stream.value(utf8.encode(text)),
+      ),
+    );
+    expect(response.statusCode, 413);
+  });
+
   test('any origin may call, and a preflight gets 204', () async {
     final handler = buildApi(MemoryStore());
     final response = await handler(
