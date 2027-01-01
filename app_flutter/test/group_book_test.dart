@@ -42,6 +42,21 @@ void main() {
     expect(book.lastProblem, isNull);
   });
 
+  test('a queue longer than 1 request holds goes in several requests', () async {
+    final book = await (await device()).create('Trip', 'CAD', ['Ana', 'Ben', 'Cy']);
+    server.online = false;
+    for (var i = 0; i < 600; i++) {
+      await book.saveExpense(dinner('e$i', 300));
+    }
+    server.online = true;
+    // 1 request with all 600 was refused (at most maxOpsPerSync), every time.
+    expect(await book.sync(), isTrue);
+    expect(book.pending, isEmpty);
+    expect(book.confirmed, hasLength(600));
+    expect(book.seq, 600);
+    expect(book.lastProblem, isNull);
+  });
+
   test('2 devices that edit the same expense offline end up the same', () async {
     final a = await device();
     final b = await device();

@@ -174,10 +174,14 @@ class GroupBook extends ChangeNotifier {
     notifyListeners();
     try {
       for (var attempt = 0; attempt < 3; attempt++) {
-        final sending = List.of(pending);
         try {
-          final result = await _api.sync(meta.id, seq, sending);
-          _take(result, sending);
+          // The server takes at most maxOpsPerSync operations and maxBodyBytes
+          // per request, so a long queue goes in several requests.
+          do {
+            final sending = pending.sublist(0, nextSyncBatch(pending));
+            final result = await _api.sync(meta.id, seq, sending);
+            _take(result, sending);
+          } while (pending.isNotEmpty);
           return true;
         } on RefusedError catch (e) {
           if (e.code == 'seq_ahead') {

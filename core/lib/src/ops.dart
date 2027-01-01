@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'errors.dart';
 import 'model.dart';
 import 'money.dart';
@@ -230,3 +232,29 @@ GroupState fold(List<Member> founders, Iterable<Op> ops) {
 /// The Lamport value for a new operation on a device that has seen [ops].
 int nextLamport(Iterable<Op> ops) =>
     ops.fold<int>(0, (high, op) => op.lamport > high ? op.lamport : high) + 1;
+
+/// The most operations 1 sync request may send.
+const int maxOpsPerSync = 500;
+
+/// The most bytes a request body may hold.
+const int maxBodyBytes = 1 << 20;
+
+/// How many of the first [pending] operations the next sync request sends:
+/// at most [maxOpsPerSync], and no more than fit in [maxBodyBytes] as JSON,
+/// with 1 KiB kept for the rest of the body. 1 operation goes even when it is
+/// larger. 0 when nothing is pending. A device that was offline for long, or
+/// that sends its whole log again after a server restore, then syncs in
+/// several requests, where 1 request with every operation was refused every
+/// time.
+int nextSyncBatch(List<Op> pending) {
+  const budget = maxBodyBytes - 1024;
+  var bytes = 0;
+  var count = 0;
+  for (final op in pending) {
+    if (count == maxOpsPerSync) break;
+    bytes += utf8.encode(jsonEncode(op.toJson())).length + 1;
+    if (count > 0 && bytes > budget) break;
+    count++;
+  }
+  return count;
+}

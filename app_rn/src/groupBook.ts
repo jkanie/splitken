@@ -12,6 +12,7 @@ import {
   maxMembers,
   nameKey,
   nextLamport,
+  nextSyncBatch,
   opFromJson,
   opToJson,
   settleUp,
@@ -187,9 +188,13 @@ export class GroupBook {
     this.notify();
     try {
       for (let attempt = 0; attempt < 3; attempt++) {
-        const sending = [...this.pending];
         try {
-          this.take(await this.api.sync(this.meta.id, this.seq, sending), sending);
+          // The server takes at most maxOpsPerSync operations and maxBodyBytes per request, so a long queue goes in
+          // several requests.
+          do {
+            const sending = this.pending.slice(0, nextSyncBatch(this.pending));
+            this.take(await this.api.sync(this.meta.id, this.seq, sending), sending);
+          } while (this.pending.length > 0);
           return true;
         } catch (e) {
           if (!(e instanceof RefusedError)) throw e;

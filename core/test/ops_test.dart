@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:splitken_core/splitken_core.dart';
 import 'package:test/test.dart';
 
@@ -116,4 +118,44 @@ void main() {
       );
     },
   );
+
+  test('nextSyncBatch keeps each request within the server limits', () {
+    Op op(int i, {String description = 'Rent', int people = 2}) => Op(
+      opId: 'o$i',
+      clientId: 'phone-1',
+      lamport: i + 1,
+      kind: OpKind.expense,
+      expense: Expense(
+        id: 'x$i',
+        description: description,
+        amountCents: 1000,
+        paidBy: 'a',
+        participants: [for (var p = 0; p < people; p++) 'member-$p'],
+      ),
+    );
+    expect(nextSyncBatch([]), 0);
+    expect(nextSyncBatch([for (var i = 0; i < 10; i++) op(i)]), 10);
+    expect(nextSyncBatch([for (var i = 0; i < 501; i++) op(i)]), maxOpsPerSync);
+    // 500 operations of about 4 KB each are about 2 MB of JSON, past the
+    // 1 MiB body limit.
+    final big = [for (var i = 0; i < 500; i++) op(i, description: 'é' * 2000)];
+    final n = nextSyncBatch(big);
+    expect(n, lessThan(500));
+    final bytes = big
+        .take(n)
+        .fold<int>(
+          0,
+          (sum, o) => sum + utf8.encode(jsonEncode(o.toJson())).length + 1,
+        );
+    expect(bytes, lessThanOrEqualTo(maxBodyBytes - 1024));
+    expect(
+      bytes + utf8.encode(jsonEncode(big[n].toJson())).length + 1,
+      greaterThan(maxBodyBytes - 1024),
+    );
+    // 1 operation goes alone even when it is larger, and the server answers.
+    expect(
+      nextSyncBatch([op(0, description: 'x' * (maxBodyBytes + 1)), op(1)]),
+      1,
+    );
+  });
 }

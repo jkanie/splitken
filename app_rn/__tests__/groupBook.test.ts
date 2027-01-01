@@ -39,6 +39,19 @@ test('an expense made offline is kept and sent on the next sync', async () => {
   expect(book.lastProblem).toBeNull();
 });
 
+test('a queue longer than 1 request holds goes in several requests', async () => {
+  const book = await (await device()).create('Trip', 'CAD', ['Ana', 'Ben', 'Cy']);
+  server.online = false;
+  for (let i = 0; i < 600; i++) await book.saveExpense(dinner(`e${i}`, 300));
+  server.online = true;
+  // 1 request with all 600 was refused (at most maxOpsPerSync), every time.
+  expect(await book.sync()).toBe(true);
+  expect(book.pending).toHaveLength(0);
+  expect(book.confirmed).toHaveLength(600);
+  expect(book.seq).toBe(600);
+  expect(book.lastProblem).toBeNull();
+});
+
 test('2 devices that edit the same expense offline end up the same', async () => {
   const a = await device();
   const b = await device();

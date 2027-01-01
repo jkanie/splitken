@@ -148,3 +148,29 @@ export function nextLamport(ops: Iterable<Op>): number {
   for (const op of ops) if (op.lamport > high) high = op.lamport;
   return high + 1;
 }
+
+/** The most operations 1 sync request may send, as in the Dart core and the server. */
+export const maxOpsPerSync = 500;
+
+/** The most bytes a request body may hold, as in the Dart core and the server. */
+export const maxBodyBytes = 1 << 20;
+
+const encoder = new TextEncoder();
+
+/**
+ * How many of the first `pending` operations the next sync request sends: at most maxOpsPerSync, and no more than
+ * fit in maxBodyBytes as JSON, with 1 KiB kept for the rest of the body. 1 operation goes even when it is larger. 0
+ * when nothing is pending. The same rule as nextSyncBatch in the Dart core.
+ */
+export function nextSyncBatch(pending: readonly Op[]): number {
+  const budget = maxBodyBytes - 1024;
+  let bytes = 0;
+  let count = 0;
+  for (const op of pending) {
+    if (count === maxOpsPerSync) break;
+    bytes += encoder.encode(JSON.stringify(opToJson(op))).length + 1;
+    if (count > 0 && bytes > budget) break;
+    count++;
+  }
+  return count;
+}

@@ -8,6 +8,9 @@ import {
   type Op,
   SplitError,
   fold,
+  maxBodyBytes,
+  maxMembers,
+  maxOpsPerSync,
   nameKey,
   opFromJson,
   opToJson,
@@ -40,6 +43,11 @@ export class FakeServer {
       this.requests++;
       if (!this.online) throw new TypeError('Network request failed');
       const url = new URL(String(input));
+      // The server's own limits: a body of at most maxBodyBytes.
+      if (init?.body && new TextEncoder().encode(String(init.body)).length > maxBodyBytes) {
+        const message = `A request body is at most ${maxBodyBytes} bytes.`;
+        return { status: 413, json: async () => ({ error: 'too_large', message }) } as Response;
+      }
       const body = init?.body ? JSON.parse(String(init.body)) : undefined;
       const reply = this.handle(init?.method ?? 'GET', url.pathname, body);
       return { status: reply.status, json: async () => reply.body } as Response;
@@ -90,6 +98,15 @@ export class FakeServer {
       };
     }
 
+    if ((body.ops as unknown[]).length > maxOpsPerSync) {
+      return {
+        status: 422,
+        body: {
+          error: 'bad_sync',
+          message: `ops is a list of at most ${maxOpsPerSync} operations.`,
+        },
+      };
+    }
     const fresh: Op[] = (body.ops as unknown[]).map(
       (o) => opToJson(opFromJson(o)) as unknown as Op,
     );
@@ -108,6 +125,9 @@ export class FakeServer {
         }
         if (op.kind === 'member' && !ids.has(op.member!.id) && /^m\d+$/.test(op.member!.id)) {
           throw new SplitError('bad_member', 'Member ids m1, m2 and so on are for founders.');
+        }
+        if (op.kind === 'member' && !ids.has(op.member!.id) && ids.size >= maxMembers) {
+          throw new SplitError('too_many_members', `A group has at most ${maxMembers} members.`);
         }
       } catch (e) {
         const err = e as SplitError;
