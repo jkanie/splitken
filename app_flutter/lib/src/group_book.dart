@@ -129,6 +129,11 @@ class GroupBook extends ChangeNotifier {
     if (state.members.any((m) => nameKey(m.name) == nameKey(trimmed))) {
       throw SplitError('bad_member', '"$trimmed" is already a member.');
     }
+    // The server would refuse the sync, and the member and every expense that
+    // names them would be dropped then.
+    if (state.members.length >= maxMembers) {
+      throw SplitError('too_many_members', 'A group has at most $maxMembers members.');
+    }
     final member = Member('$clientId-${randomId(6)}', trimmed);
     await _add(_op(OpKind.member, member: member));
     return member;

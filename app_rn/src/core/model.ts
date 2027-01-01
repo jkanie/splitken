@@ -5,6 +5,12 @@ export type SplitMethod = 'equal' | 'exact' | 'shares' | 'percent';
 
 export const splitMethods: readonly SplitMethod[] = ['equal', 'exact', 'shares', 'percent'];
 
+/**
+ * The most members a group may have, as in the Dart core. The server refuses a sync that would add 1 more, and
+ * addMember refuses it before it is queued, such that no offline change has to be dropped later for it.
+ */
+export const maxMembers = 50;
+
 /** The code points whose case nameKey ignores, as start and end pairs. */
 const foldedRanges: readonly number[] = [
   0x0000, 0x024f, 0x0370, 0x03ff, 0x0400, 0x0523, 0x0531, 0x0556, 0x1e00, 0x1eff, 0x1f00, 0x1fff,

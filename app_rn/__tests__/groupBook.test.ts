@@ -1,4 +1,4 @@
-import { type Expense, SplitError } from '../src/core';
+import { type Expense, SplitError, maxMembers } from '../src/core';
 import { GroupBook } from '../src/groupBook';
 import { Library } from '../src/library';
 import { MemoryStore } from '../src/storage';
@@ -167,6 +167,17 @@ test('groups and pending changes survive a restart', async () => {
   server.online = true;
   expect(await reloaded.sync()).toBe(true);
   expect(store.values.get(GroupBook.storageKey(book.meta.id))).toContain('"pending":[]');
+});
+
+test('a 51st member is refused before it is queued', async () => {
+  const names = Array.from({ length: maxMembers }, (_, i) => `M${i + 1}`);
+  const book = await (await device()).create('Club', 'CAD', names);
+  await expect(book.addMember('Extra')).rejects.toMatchObject({
+    code: 'too_many_members',
+    message: 'A group has at most 50 members.',
+  });
+  expect(book.pending).toHaveLength(0);
+  expect(book.state.members).toHaveLength(maxMembers);
 });
 
 test('a member name already in the group is refused, and nothing changes', async () => {

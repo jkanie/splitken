@@ -17,6 +17,11 @@ enum SplitMethod {
   percent,
 }
 
+/// The most members a group may have, founders included. The server refuses a sync that would
+/// add 1 more, and both apps refuse it in addMember before it is queued,
+/// such that no offline change has to be dropped later for it.
+const int maxMembers = 50;
+
 /// The code points whose case [nameKey] ignores, as start and end pairs.
 const List<int> _foldedRanges = [
   0x0000, 0x024F, 0x0370, 0x03FF, 0x0400, 0x0523, 0x0531, 0x0556, //

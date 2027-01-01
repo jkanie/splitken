@@ -1,5 +1,6 @@
 /// The splitken sync server.
 library;
 
-export 'src/api.dart' show buildApi, maxBodyBytes, maxMembers, maxOpsPerSync;
+export 'package:splitken_core/splitken_core.dart' show maxMembers;
+export 'src/api.dart' show buildApi, maxBodyBytes, maxOpsPerSync;
 export 'src/store.dart';

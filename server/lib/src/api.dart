@@ -10,9 +10,6 @@ import 'store.dart';
 /// The most operations 1 sync request may send.
 const int maxOpsPerSync = 500;
 
-/// The most members a group may have, founders included.
-const int maxMembers = 50;
-
 /// The most bytes a request body may hold.
 const int maxBodyBytes = 1 << 20;
 

@@ -9,6 +9,7 @@ import {
   type Transfer,
   balances,
   fold,
+  maxMembers,
   nameKey,
   nextLamport,
   opFromJson,
@@ -144,6 +145,10 @@ export class GroupBook {
     // As the server refuses for founders: Ana and ana are 1 name.
     if (this.state.members.some((m) => nameKey(m.name) === nameKey(trimmed))) {
       throw new SplitError('bad_member', `"${trimmed}" is already a member.`);
+    }
+    // The server would refuse the sync, and the member and every expense that names them would be dropped then.
+    if (this.state.members.length >= maxMembers) {
+      throw new SplitError('too_many_members', `A group has at most ${maxMembers} members.`);
     }
     const member = { id: `${this.clientId}-${randomId(6)}`, name: trimmed };
     await this.add(this.op('member', { member }));

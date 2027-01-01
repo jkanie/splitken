@@ -197,6 +197,21 @@ void main() {
     expect(store.values[GroupBook.storageKey(book.meta.id)], contains('"pending":[]'));
   });
 
+  test('a 51st member is refused before it is queued', () async {
+    final names = [for (var i = 1; i <= maxMembers; i++) 'M$i'];
+    final book = await (await device()).create('Club', 'CAD', names);
+    await expectLater(
+      book.addMember('Extra'),
+      throwsA(
+        isA<SplitError>()
+            .having((e) => e.code, 'code', 'too_many_members')
+            .having((e) => e.message, 'message', 'A group has at most 50 members.'),
+      ),
+    );
+    expect(book.pending, isEmpty);
+    expect(book.state.members, hasLength(maxMembers));
+  });
+
   test('a member name already in the group is refused, and nothing changes', () async {
     final book = await (await device()).create('Trip', 'CAD', ['Ana', 'Ben']);
     await expectLater(
