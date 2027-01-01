@@ -8,6 +8,7 @@ import {
   type Op,
   SplitError,
   fold,
+  nameKey,
   opFromJson,
   opToJson,
   spending,
@@ -49,7 +50,7 @@ export class FakeServer {
     if (method === 'POST' && path === '/v1/groups') {
       const names = (body.members as string[]).map((name) => name.trim());
       const twice = names.find(
-        (name, i) => names.findIndex((n) => n.toLowerCase() === name.toLowerCase()) !== i,
+        (name, i) => names.findIndex((n) => nameKey(n) === nameKey(name)) !== i,
       );
       if (twice !== undefined) {
         return {

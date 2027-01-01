@@ -9,6 +9,7 @@ import {
   type Transfer,
   balances,
   fold,
+  nameKey,
   nextLamport,
   opFromJson,
   opToJson,
@@ -141,7 +142,7 @@ export class GroupBook {
       throw new SplitError('bad_member', 'A name is 1 to 60 characters.');
     }
     // As the server refuses for founders: Ana and ana are 1 name.
-    if (this.state.members.some((m) => m.name.toLowerCase() === trimmed.toLowerCase())) {
+    if (this.state.members.some((m) => nameKey(m.name) === nameKey(trimmed))) {
       throw new SplitError('bad_member', `"${trimmed}" is already a member.`);
     }
     const member = { id: `${this.clientId}-${randomId(6)}`, name: trimmed };

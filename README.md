@@ -184,7 +184,7 @@ package, the runner image then shows within a week, with no push needed.
   group. There are no accounts. Share it only with the group.
 - Changes reach other devices on sync, not live.
 - Release builds are signed with debug keys until ROADMAP item 6.
-- Each member of a group has a name of their own, case aside (Ana and ana are 1 name). The server checks the founders, the apps check a member they add. 2 devices that add the same new name offline still end up with 2 members of that name.
+- Each member of a group has a name of their own, case aside (Ana and ana are 1 name). The server checks the founders, the apps check a member they add. Case is ignored for Latin, Greek, Cyrillic, Armenian letters, and a final ς counts as σ (Οδος and ΟΔΟΣ are 1 name). İ and the letters of other scripts keep their case (İpek and Ipek are 2 names). `nameKey` in both cores holds this rule, and `spec/cases.json` checks it. 2 devices that add the same new name offline still end up with 2 members of that name.
 - 1 currency per group. Amounts are at most 10,000,000.00, a group has at
   most 50 members, a sync carries at most 500 operations.
 - Deleting an expense has no undo yet.

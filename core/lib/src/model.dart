@@ -17,6 +17,45 @@ enum SplitMethod {
   percent,
 }
 
+/// The code points whose case [nameKey] ignores, as start and end pairs.
+const List<int> _foldedRanges = [
+  0x0000, 0x024F, 0x0370, 0x03FF, 0x0400, 0x0523, 0x0531, 0x0556, //
+  0x1E00, 0x1EFF, 0x1F00, 0x1FFF, 0xFF21, 0xFF3A,
+];
+
+/// The form of a member name in which 2 names that differ only in case are
+/// equal: Ana and ana, Émile and ÉMILE, Οδος and ΟΔΟΣ are each 1 name.
+///
+/// Case is ignored for the letters of Latin, Greek, Cyrillic, Armenian, in
+/// the ranges of [_foldedRanges], 1 code point at a time, and final ς counts
+/// as σ. İ (U+0130) and Ϳ (U+037F) keep the case they were typed in, and so
+/// do the letters of every other script. The Dart VM and JavaScript lower-case
+/// those differently: JavaScript makes İ i plus U+0307, where the Dart VM
+/// makes it i. JavaScript lower-cases 465 letters that the Dart VM keeps, Ϳ
+/// and the Cherokee and Georgian Mtavruli letters among them. JavaScript
+/// makes Σ ς at the end of a word, where the Dart VM makes it σ. So the Dart
+/// core and the TypeScript core told some names apart differently.
+String nameKey(String name) {
+  final out = StringBuffer();
+  for (final rune in name.runes) {
+    final char = String.fromCharCode(rune);
+    if (rune == 0x0130 || rune == 0x037F || !_folds(rune)) {
+      out.write(char);
+    } else {
+      final lower = char.toLowerCase();
+      out.write(lower == '\u03C2' ? '\u03C3' : lower);
+    }
+  }
+  return out.toString();
+}
+
+bool _folds(int rune) {
+  for (var i = 0; i < _foldedRanges.length; i += 2) {
+    if (rune >= _foldedRanges[i] && rune <= _foldedRanges[i + 1]) return true;
+  }
+  return false;
+}
+
 /// 1 person in a group. The id never changes. The name may.
 class Member {
   const Member(this.id, this.name);

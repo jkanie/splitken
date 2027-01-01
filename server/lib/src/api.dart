@@ -59,10 +59,11 @@ Handler buildApi(Store store, {String Function()? newId}) {
         founders.add(Member('m${i + 1}', m.trim()));
       }
       // 2 founders with 1 name could not be told apart in balances or
-      // settle-up lines. Case does not count: Ana and ana are 1 name.
+      // settle-up lines. Case does not count: Ana and ana are 1 name, as
+      // nameKey says.
       final names = <String>{};
       for (final f in founders) {
-        if (!names.add(f.name.toLowerCase())) {
+        if (!names.add(nameKey(f.name))) {
           throw _ApiError(
             422,
             'bad_member',

@@ -5,6 +5,40 @@ export type SplitMethod = 'equal' | 'exact' | 'shares' | 'percent';
 
 export const splitMethods: readonly SplitMethod[] = ['equal', 'exact', 'shares', 'percent'];
 
+/** The code points whose case nameKey ignores, as start and end pairs. */
+const foldedRanges: readonly number[] = [
+  0x0000, 0x024f, 0x0370, 0x03ff, 0x0400, 0x0523, 0x0531, 0x0556, 0x1e00, 0x1eff, 0x1f00, 0x1fff,
+  0xff21, 0xff3a,
+];
+
+function folds(code: number): boolean {
+  for (let i = 0; i < foldedRanges.length; i += 2) {
+    if (code >= foldedRanges[i] && code <= foldedRanges[i + 1]) return true;
+  }
+  return false;
+}
+
+/**
+ * The form of a member name in which 2 names that differ only in case are equal: Ana and ana, Émile
+ * and ÉMILE, Οδος and ΟΔΟΣ are each 1 name. The same rule as nameKey in the Dart core: case is ignored
+ * for Latin, Greek, Cyrillic, Armenian letters, 1 code point at a time, and final ς counts as σ. İ
+ * (U+0130), Ϳ (U+037F) and the letters of every other script keep the case they were typed in, since
+ * String.prototype.toLowerCase and the Dart VM lower-case those differently.
+ */
+export function nameKey(name: string): string {
+  let out = '';
+  for (const char of name) {
+    const code = char.codePointAt(0)!;
+    if (code === 0x0130 || code === 0x037f || !folds(code)) {
+      out += char;
+    } else {
+      const lower = char.toLowerCase();
+      out += lower === '\u03c2' ? '\u03c3' : lower;
+    }
+  }
+  return out;
+}
+
 export interface Member {
   id: string;
   name: string;

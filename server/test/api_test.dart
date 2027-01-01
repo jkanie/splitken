@@ -101,6 +101,19 @@ void main() {
         '"ana" is listed twice. Each member needs a name of their own.',
       ),
     );
+    // nameKey decides, as in both apps: ΟΔΟΣ is Οδος, İpek is not Ipek.
+    final (sigmaStatus, _) = await api('POST', '/v1/groups', {
+      'name': 'X',
+      'currency': 'CAD',
+      'members': ['Οδος', 'ΟΔΟΣ'],
+    });
+    expect(sigmaStatus, 422);
+    final (dotStatus, _) = await api('POST', '/v1/groups', {
+      'name': 'X',
+      'currency': 'CAD',
+      'members': ['Ipek', 'İpek'],
+    });
+    expect(dotStatus, 201);
     final (badStatus, badJson) = await api('POST', '/v1/groups', '[1');
     expect((badStatus, badJson['error']), (400, 'bad_json'));
   });

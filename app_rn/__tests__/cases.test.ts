@@ -9,6 +9,7 @@ import {
   fold,
   formatCents,
   memberFromJson,
+  nameKey,
   opFromJson,
   parseCents,
   settleUp,
@@ -120,5 +121,11 @@ describe('parse and format', () => {
 
   test.each((cases.format as Case[]).map((c) => [c.cents, c]))('format %s', (_, c) => {
     expect(formatCents(c.cents)).toBe(c.text);
+  });
+});
+
+describe('member names', () => {
+  test.each((cases.names as Case[]).map((c) => [c.name, c]))('%s', (_, c) => {
+    expect(nameKey(c.a) === nameKey(c.b)).toBe(c.same);
   });
 });

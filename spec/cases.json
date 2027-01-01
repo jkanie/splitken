@@ -1,5 +1,5 @@
 {
-  "about": "Cases both copies of the money rules must pass: core/ (Dart, used by the server and the Flutter app) and app_rn/src/core (TypeScript). Amounts are in cents. Every fold case must give the same result for any order of its ops.",
+  "about": "Cases both copies of the money rules and the member-name rule must pass: core/ (Dart, used by the server and the Flutter app) and app_rn/src/core (TypeScript). Amounts are in cents. Every fold case must give the same result for any order of its ops.",
   "version": 1,
   "split": [
     {
@@ -1614,6 +1614,74 @@
       },
       "kind": "delete",
       "seq": 7
+    }
+  ],
+  "names": [
+    {
+      "name": "Ana and ANA are 1 name",
+      "a": "Ana",
+      "b": "ANA",
+      "same": true
+    },
+    {
+      "name": "\u00c9mile and \u00c9MILE are 1 name",
+      "a": "\u00c9mile",
+      "b": "\u00c9MILE",
+      "same": true
+    },
+    {
+      "name": "\u039f\u03b4\u03bf\u03c2 and \u039f\u0394\u039f\u03a3 are 1 name: a final \u03c2 counts as \u03c3",
+      "a": "\u039f\u03b4\u03bf\u03c2",
+      "b": "\u039f\u0394\u039f\u03a3",
+      "same": true
+    },
+    {
+      "name": "\u0418\u0432\u0430\u043d and \u0418\u0412\u0410\u041d are 1 name",
+      "a": "\u0418\u0432\u0430\u043d",
+      "b": "\u0418\u0412\u0410\u041d",
+      "same": true
+    },
+    {
+      "name": "\u0531\u0580\u0561\u0574 and \u0531\u0550\u0531\u0544 are 1 name",
+      "a": "\u0531\u0580\u0561\u0574",
+      "b": "\u0531\u0550\u0531\u0544",
+      "same": true
+    },
+    {
+      "name": "\uff2a\uff4f and \uff4a\uff4f (fullwidth) are 1 name",
+      "a": "\uff2a\uff4f",
+      "b": "\uff4a\uff4f",
+      "same": true
+    },
+    {
+      "name": "\u0130pek and Ipek are 2 names: \u0130 keeps its case",
+      "a": "\u0130pek",
+      "b": "Ipek",
+      "same": false
+    },
+    {
+      "name": "\u0130pek and i\u0307pek are 2 names",
+      "a": "\u0130pek",
+      "b": "i\u0307pek",
+      "same": false
+    },
+    {
+      "name": "Cherokee \u13a0 and \uab70 are 2 names: other scripts keep their case",
+      "a": "\u13a0",
+      "b": "\uab70",
+      "same": false
+    },
+    {
+      "name": "Georgian \u1c9b and \u10db are 2 names",
+      "a": "\u1c9b",
+      "b": "\u10db",
+      "same": false
+    },
+    {
+      "name": "Ana and Ann are 2 names",
+      "a": "Ana",
+      "b": "Ann",
+      "same": false
     }
   ]
 }

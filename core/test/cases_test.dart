@@ -148,4 +148,14 @@ void main() {
       });
     }
   });
+
+  group('member names', () {
+    for (final c in _list(all, 'names')) {
+      test(c['name'], () {
+        final a = c['a']! as String;
+        final b = c['b']! as String;
+        expect(nameKey(a) == nameKey(b), c['same']);
+      });
+    }
+  });
 }

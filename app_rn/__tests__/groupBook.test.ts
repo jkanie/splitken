@@ -180,6 +180,16 @@ test('a member name already in the group is refused, and nothing changes', async
   await expect(book.addMember('DI')).rejects.toBeInstanceOf(SplitError);
   expect(book.state.members.map((m) => m.name)).toEqual(['Ana', 'Ben', 'Di']);
   expect(di.id.startsWith(`${book.clientId}-`)).toBe(true);
+  // A final ς counts as σ, as in the Flutter app, so ΟΔΟΣ is Οδος.
+  await book.addMember('Οδος');
+  await expect(book.addMember('ΟΔΟΣ')).rejects.toBeInstanceOf(SplitError);
+  await expect((await device()).create('Road', 'CAD', ['Οδος', 'ΟΔΟΣ'])).rejects.toMatchObject({
+    code: 'bad_member',
+  });
+  // İ keeps its case, as in the Flutter app, so İpek and Ipek are 2 names.
+  await book.addMember('Ipek');
+  await expect(book.addMember('İpek')).resolves.toMatchObject({ name: 'İpek' });
+  await expect((await device()).create('Flat', 'CAD', ['Ipek', 'İpek'])).resolves.toBeDefined();
   // The server refuses 2 founders with 1 name in the same way.
   await expect((await device()).create('Flat', 'CAD', ['Ana', 'ANA'])).rejects.toMatchObject({
     code: 'bad_member',

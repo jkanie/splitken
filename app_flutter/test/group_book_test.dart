@@ -212,6 +212,17 @@ void main() {
     await expectLater(book.addMember('DI'), throwsA(isA<SplitError>()));
     expect(book.state.members.map((m) => m.name), ['Ana', 'Ben', 'Di']);
     expect(di.id, startsWith('${book.clientId}-'));
+    // A final ς counts as σ, as in the React Native app, so ΟΔΟΣ is Οδος.
+    await book.addMember('Οδος');
+    await expectLater(book.addMember('ΟΔΟΣ'), throwsA(isA<SplitError>()));
+    await expectLater(
+      (await device()).create('Road', 'CAD', ['Οδος', 'ΟΔΟΣ']),
+      throwsA(isA<RefusedError>()),
+    );
+    // İ keeps its case, as in the React Native app, so İpek and Ipek are 2.
+    await book.addMember('Ipek');
+    expect((await book.addMember('İpek')).name, 'İpek');
+    expect((await device()).create('Flat', 'CAD', ['Ipek', 'İpek']), completes);
     // The server refuses 2 founders with 1 name in the same way.
     await expectLater(
       (await device()).create('Flat', 'CAD', ['Ana', 'ANA']),
