@@ -93,3 +93,62 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test -- --ci
+
+  readme:
+    name: README server on PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      # The user, password and database that the README's DATABASE_URL names.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: splitken
+          POSTGRES_USER: user
+          POSTGRES_PASSWORD: pass
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U user -d splitken"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Install Flutter ${{ env.FLUTTER_VERSION }}
+        run: |
+          git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+      - name: Server steps, as the README gives them
+        run: |
+          python3 scripts/readme_check.py block "Server" > "$RUNNER_TEMP/server.txt"
+          # 1 command per line: join the continued lines, drop the comments.
+          python3 - "$RUNNER_TEMP/server.txt" > "$RUNNER_TEMP/server.sh" <<'PY'
+          import sys
+          text = open(sys.argv[1]).read().replace("\\\n", " ")
+          for line in text.split("\n"):
+              line = line.split("  #")[0].strip()
+              if not line:
+                  continue
+              # A ROADMAP item covers a CI job on the --memory server, so this job leaves it out.
+              if line.endswith(" --memory"):
+                  continue
+              # The server does not return: run it in the background.
+              if line.startswith("DATABASE_URL="):
+                  line += " > \"$RUNNER_TEMP/server.log\" 2>&1 &"
+              print(line)
+          PY
+          cat "$RUNNER_TEMP/server.sh"
+          grep -q '^DATABASE_URL=.* dart run bin/server.dart > ' "$RUNNER_TEMP/server.sh"
+          cp "$RUNNER_TEMP/server.sh" "$RUNNER_TEMP/restart.sh"
+          bash -e "$RUNNER_TEMP/server.sh"
+          for i in $(seq 1 120); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/v1/groups/x)" = 404 ] && break; sleep 1; done
+      - name: The totals add up as the README says, and stay after a re-start
+        run: |
+          python3 scripts/readme_totals.py http://localhost:8080 | tee "$RUNNER_TEMP/totals.txt"
+          group=$(tail -n 1 "$RUNNER_TEMP/totals.txt")
+          pkill -f 'bin/server[.]dart'
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost:8080/ || break; sleep 1; done
+          bash -e "$RUNNER_TEMP/restart.sh"
+          for i in $(seq 1 120); do [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/v1/groups/x)" = 404 ] && break; sleep 1; done
+          python3 scripts/readme_totals.py http://localhost:8080 "$group"
+

@@ -174,6 +174,8 @@ HTTPS for anything else.
 
 CI runs all 4 on every push, with a PostgreSQL 16 service for the server.
 
+A 5th CI job follows [Server](#server) as written: `dart pub get`, then the PostgreSQL server with the `DATABASE_URL` shown, on a PostgreSQL 16 service with that user, password, database. It adds a group with a $10.00 dinner split 3 ways, then fails unless the `paid` values and the `share` values each add up to `spent` and the shares are 334, 333, 333 cents, before and after a re-start. `scripts/readme_check.py` reads the block from this file, such that a README step that stops working fails CI. The `--memory` line is left out, as a ROADMAP item covers a CI job on that server.
+
 Besides pushes and pull requests, GitHub Actions runs the CI work-flow every
 Monday at 10:07 UTC. A break that comes from a new release of a tool, a
 package, the runner image then shows within a week, with no push needed.
