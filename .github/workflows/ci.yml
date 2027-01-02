@@ -129,7 +129,7 @@ jobs:
               line = line.split("  #")[0].strip()
               if not line:
                   continue
-              # A ROADMAP item covers a CI job on the --memory server, so this job leaves it out.
+              # This job runs the PostgreSQL server only, and leaves the --memory line out.
               if line.endswith(" --memory"):
                   continue
               # The server does not return: run it in the background.

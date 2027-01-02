@@ -58,8 +58,7 @@ caches. Line counts leave out blank lines.
 | Local storage | `shared_preferences` | `@react-native-async-storage/async-storage` |
 | Release JavaScript bundle (Android, Hermes) | n/a | 1.6 MB |
 
-Not measured yet: app size, start-up time, frame times on a device. ROADMAP
-item 2 adds them to CI.
+Not measured yet: app size, start-up time, frame times on a device.
 
 What the table does not show:
 
@@ -174,7 +173,7 @@ HTTPS for anything else.
 
 CI runs all 4 on every push, with a PostgreSQL 16 service for the server.
 
-A 5th CI job follows [Server](#server) as written: `dart pub get`, then the PostgreSQL server with the `DATABASE_URL` shown, on a PostgreSQL 16 service with that user, password, database. It adds a group with a $10.00 dinner split 3 ways, then fails unless the `paid` values and the `share` values each add up to `spent` and the shares are 334, 333, 333 cents, before and after a re-start. `scripts/readme_check.py` reads the block from this file, such that a README step that stops working fails CI. The `--memory` line is left out, as a ROADMAP item covers a CI job on that server.
+A 5th CI job follows [Server](#server) as written: `dart pub get`, then the PostgreSQL server with the `DATABASE_URL` shown, on a PostgreSQL 16 service with that user, password, database. It adds a group with a $10.00 dinner split 3 ways, then fails unless the `paid` values and the `share` values each add up to `spent` and the shares are 334, 333, 333 cents, before and after a re-start. `scripts/readme_check.py` reads the block from this file, such that a README step that stops working fails CI. The `--memory` line is left out: this job runs the PostgreSQL server only.
 
 Besides pushes and pull requests, GitHub Actions runs the CI work-flow every
 Monday at 10:07 UTC. A break that comes from a new release of a tool, a
@@ -185,7 +184,7 @@ package, the runner image then shows within a week, with no push needed.
 - A group id works as a key: anyone who has it can read and change the
   group. There are no accounts. Share it only with the group.
 - Changes reach other devices on sync, not live.
-- Release builds are signed with debug keys until ROADMAP item 6.
+- Release builds are signed with debug keys, as no release key is set up yet.
 - Each member of a group has a name of their own, case aside (Ana and ana are 1 name). The server checks the founders, the apps check a member they add. Case is ignored for Latin, Greek, Cyrillic, Armenian letters, and a final ς counts as σ (Οδος and ΟΔΟΣ are 1 name). İ and the letters of other scripts keep their case (İpek and Ipek are 2 names). `nameKey` in both cores holds this rule, and `spec/cases.json` checks it. 2 devices that add the same new name offline still end up with 2 members of that name.
 - 1 currency per group. Amounts are at most 10,000,000.00, a group has at
   most 50 members, a sync carries at most 500 operations and 1 MiB (both

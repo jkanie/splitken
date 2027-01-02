@@ -30,7 +30,7 @@ android {
 
     buildTypes {
         release {
-            // Signed with the debug keys until a release key is set up (ROADMAP item 6),
+            // Signed with the debug keys until a release key is set up,
             // such that `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
         }
